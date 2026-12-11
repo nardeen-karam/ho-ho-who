@@ -195,11 +195,14 @@ $('codeForm').addEventListener('submit',async e=>{
   const code=$('codeIn').value.replace(/\D/g,'');
   const err=$('codeErr'),btn=e.target.querySelector('button');
   if(code.length!==5){err.textContent='The elf needs exactly 5 digits.';return}
+  let opened=null;if(!ORG){try{opened=localStorage.getItem('secret-santa-opened')}catch(_){}}
+  if(opened&&opened!==code){err.textContent='This phone already opened a sack. One elf, one sack — no peeking at other codes!';return}
   if(!SACK){err.textContent=ORG?'Shake the big sack below first, then test a code here.':'The sack is empty — ask your organizer.';return}
   err.textContent='';btn.disabled=true;btn.textContent='Rummaging…';
   try{current=await unlock(code)}catch(_){current=null}
   btn.disabled=false;btn.textContent='Open sack';
   if(!current){err.textContent="No such code in the sack. Double-check those 5 digits.";return}
+  current.code=code;
   $('hello').textContent=`Hi ${current.g}!`;
   $('stepCode').classList.add('hidden');$('stepRoll').classList.remove('hidden');
 });
@@ -222,13 +225,17 @@ $('rollBtn').addEventListener('click',()=>{
   setTimeout(reveal,4300);
 });
 
-function reveal(){
-  $('stepRoll').classList.add('hidden');$('stepDone').classList.remove('hidden');
+function reveal(back){
+  if(!ORG){try{localStorage.setItem('secret-santa-opened',current.code)}catch(_){}}
+  $('stepCode').classList.add('hidden');$('stepRoll').classList.add('hidden');$('stepDone').classList.remove('hidden');
+  if(back){$('strip').innerHTML=`<div class="win">${esc(current.r)}</div>`}
   $('winName').textContent=current.r+'!';
-  $('quip').textContent=QUIPS[Math.random()*QUIPS.length|0];
+  $('quip').textContent=back?`Welcome back, ${current.g}! Your sack is already open — one name per elf.`:QUIPS[Math.random()*QUIPS.length|0];
   $('facts').innerHTML=[current.b&&'Budget: '+current.b,current.d&&'When: '+current.d].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('');
-  confetti();
+  if(!back)confetti();
 }
+if(!ORG){let oc=null;try{oc=localStorage.getItem('secret-santa-opened')}catch(_){}
+  if(oc)unlock(oc).then(r=>{if(!r){try{localStorage.removeItem('secret-santa-opened')}catch(_){}return}current=r;current.code=oc;reveal(true)}).catch(()=>{})}
 $('hideBtn').addEventListener('click',()=>{
   const hidden=$('winName').dataset.h==='1';
   $('winName').textContent=hidden?current.r+'!':'••••••';
