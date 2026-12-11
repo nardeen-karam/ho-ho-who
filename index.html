@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Santa Sack</title>
+<meta name="claude:search" content="A playful Secret Santa draw page. The organizer enters friends and couples, the page makes a fair draw and gives each person a private 5-digit code; each friend enters their code and rolls a spinning reel to discover who they buy a gift for. Red and green Christmas raffle style with a slot-machine reel and confetti. Also known as a gift exchange picker or Kris Kringle name draw.">
+<style>
+/* VOICE: cheeky elf running a very official North Pole raffle
+   IDEA: a Santa's-sack raffle booth with a slot-machine name reel
+   PICTURE: big red reel window with gold frame that spins names
+   COLOUR and TYPE: Christmas red field, pine green support, gold accent; Lilita One + Nunito
+   LAYOUT: one centred booth column, title, reel, controls; organizer desk below on demand */
+:root{color-scheme:light dark;--bg:#b3122e;--bg2:#8f0c22;--card:#fff8ee;--ink:#2a1a12;--soft:#6b5a4c;--pine:#0f5c3a;--gold:#f5c542;--line:#ecdcc4;--field:#fff;--chip:#fdeccd;--btn2:#f3e3cc}
+@media (prefers-color-scheme:dark){:root{--bg:#4a0712;--bg2:#2f040b;--card:#1c2a22;--ink:#f6efe3;--soft:#bfb3a2;--pine:#3fae7a;--line:#2f4237;--field:#13201a;--chip:#2b3a2f;--btn2:#2b3a2f}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#8f0c22;background:radial-gradient(circle at 50% -10%,var(--bg) 0,var(--bg2) 75%);color:#fff;font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:999px;border:0;padding:10px 22px;font-weight:800}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.snow i{position:absolute;top:-10px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.7;animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(30px,105vh,0)}}
+.wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) max(4vw,14px) 60px}
+.top{text-align:center;margin-bottom:22px}
+.top h1{font-size:clamp(38px,8vw,60px);color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.25)}
+.top h1 span{color:var(--gold)}
+.top p{margin:8px auto 0;max-width:34em;color:#ffe9ec}
+</style>
+<div class="snow" id="snow"></div>
+<div class="wrap">
+<header class="top">
+  <h1>The Secret <span>Santa</span> Sack</h1>
+  <p>Shake the sack, get a name, tell absolutely no one. The elf is watching.</p>
+</header>
+
+<style>
+.booth{background:var(--card);color:var(--ink);border-radius:28px;padding:clamp(20px,4vw,36px);box-shadow:0 18px 0 rgba(0,0,0,.18),0 30px 60px rgba(0,0,0,.3);text-align:center;position:relative}
+.reelbox{margin:6px auto 22px;max-width:520px;background:linear-gradient(#d4a52c,#f5c542 30%,#b8861a);padding:12px;border-radius:22px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.2)}
+.reel{height:132px;overflow:hidden;border-radius:14px;background:linear-gradient(#0b3d27,#0f5c3a 40%,#0f5c3a 60%,#0b3d27);position:relative}
+.reel::before,.reel::after{content:"";position:absolute;left:0;right:0;height:38px;z-index:2;pointer-events:none}
+.reel::before{top:0;background:linear-gradient(rgba(0,0,0,.45),transparent)}
+.reel::after{bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.45))}
+.strip{will-change:transform}
+.strip div{height:132px;display:flex;align-items:center;justify-content:center;font-family:"Lilita One",sans-serif;font-size:clamp(30px,7vw,50px);color:#fff;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip div.win{color:var(--gold)}
+.lead{font-size:clamp(24px,4.5vw,34px);color:var(--pine);margin-bottom:6px}
+.sub{color:var(--soft);margin:0 0 18px}
+.codeform{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.codeform input{flex:1 1 240px;max-width:340px;min-height:48px;border-radius:999px;border:2px solid var(--line);padding:10px 18px;background:var(--field);color:var(--ink);text-align:center;letter-spacing:.02em}
+.go{background:var(--pine);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.big{font-size:20px;padding:14px 34px;background:var(--bg);color:#fff}
+.err{color:#c8102e;font-weight:800;min-height:1.6em;margin:10px 0 0}
+@media (prefers-color-scheme:dark){.err{color:#ff8a9b}}
+.result{margin-top:18px}
+.result h2{font-size:clamp(26px,5vw,38px);color:var(--pine)}
+.quip{color:var(--soft);font-style:italic;margin:8px 0 0}
+.facts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.facts span{background:var(--chip);border-radius:999px;padding:6px 14px;font-weight:700;white-space:nowrap}
+.ghost{background:transparent;color:var(--soft);text-decoration:underline;font-weight:700}
+.switch{text-align:center;margin-top:22px}
+.switch button{background:rgba(255,255,255,.15);color:#fff}
+</style>
+<section class="booth" id="friend">
+  <div class="reelbox"><div class="reel"><div class="strip" id="strip"><div>? ? ?</div></div></div></div>
+
+  <div id="stepCode">
+    <h2 class="lead">Got your secret elf code?</h2>
+    <p class="sub hidden" id="testHint" style="font-weight:800;color:var(--pine)">Organizer preview — test your own code here after the draw.</p>
+    <p class="sub">Your organizer sent you a 5-digit code. Type it here — privately, away from nosy eyes.</p>
+    <form class="codeform" id="codeForm">
+      <input id="codeIn" autocomplete="off" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="• • • • •" aria-label="5-digit secret code" style="font-size:24px;letter-spacing:.3em;font-weight:800">
+      <button class="go" type="submit">Open sack</button>
+    </form>
+    <p class="err" id="codeErr"></p>
+  </div>
+
+  <div id="stepRoll" class="hidden">
+    <h2 class="lead" id="hello">Hi!</h2>
+    <p class="sub">The sack has been shaken by professionals. Your turn to spin.</p>
+    <button class="go big" id="rollBtn">Shake the sack!</button>
+  </div>
+
+  <div id="stepDone" class="result hidden">
+    <p class="sub" style="margin:0">You're Secret Santa for…</p>
+    <h2 id="winName"></h2>
+    <p class="quip" id="quip"></p>
+    <div class="facts" id="facts"></div>
+    <p class="sub" style="margin-top:16px">Now close this page and act natural. Whistle, maybe.</p>
+    <button class="ghost" id="hideBtn">Hide it, someone's coming</button>
+  </div>
+</section>
+
+
+<style>
+.desk{background:var(--card);color:var(--ink);border-radius:28px;padding:clamp(20px,4vw,36px);margin-top:26px;box-shadow:0 18px 0 rgba(0,0,0,.18)}
+.desk h2{font-size:clamp(28px,5vw,38px);color:var(--pine)}
+.desk h3{font-size:22px;margin:24px 0 8px;color:var(--bg)}
+@media (prefers-color-scheme:dark){.desk h3{color:var(--gold)}}
+.note{color:var(--soft);font-size:15px;margin:6px 0 0}
+.rules{margin:14px 0 0;padding-left:1.2em;color:var(--soft);font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:8px;align-items:center}
+.row input,.row select,.opts input{min-height:44px;border-radius:12px;border:2px solid var(--line);padding:8px 12px;background:var(--field);color:var(--ink);width:100%}
+.x{min-height:44px;padding:0;background:var(--btn2);color:var(--ink);border-radius:12px}
+.add{background:var(--btn2);color:var(--ink)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;font-size:14px;font-weight:800;color:var(--soft);margin-bottom:4px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.opts label{font-size:14px;font-weight:800;color:var(--soft);display:block}
+.draw{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.codes{display:grid;gap:10px;margin-top:10px}
+.ticket{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:2px dashed var(--line);border-radius:16px;padding:12px 14px}
+.ticket b{font-size:18px}
+.ticket code{display:block;font-size:13px;color:var(--soft);overflow-wrap:anywhere}
+.ticket .go{padding:8px 18px}
+.ticket>div{flex:1 1 200px}
+@media(max-width:600px){.head span:nth-child(2){font-size:0}.head span:nth-child(2)::after{content:"Partner";font-size:14px}}
+</style>
+<section class="desk hidden" id="org">
+  <h2>Elf HQ: set up the draw</h2>
+  <p class="note">This desk only lives in your organizer copy — the friends' page you download won't show it. You never see who got whom — each result is locked behind its own 5-digit code, so you can play too (just don't type anyone else's code).</p>
+  <ul class="rules">
+    <li>Everyone gives exactly one gift and gets exactly one.</li>
+    <li>Nobody draws themselves, and couples never draw each other.</li>
+    <li>Each person only sees their own result.</li>
+  </ul>
+
+  <h3>Who's playing?</h3>
+  <div class="head"><span>Name</span><span>Partner (if a couple)</span><span></span></div>
+  <div id="rows"></div>
+  <button class="add" id="addBtn">+ Add a friend</button>
+  <p class="note" id="sampleNote">Sample names to show how it works — replace them with your crew.</p>
+
+  <h3>The fine print</h3>
+  <div class="opts">
+    <div><label for="budget">Gift budget</label><input id="budget" placeholder="e.g. 500 EGP"></div>
+    <div><label for="when">Exchange day</label><input id="when" placeholder="e.g. 24 Dec, Karim's place"></div>
+    <div><label for="link">Link to this page (to paste in messages)</label><input id="link" placeholder="Paste the share link"></div>
+  </div>
+
+  <div class="draw">
+    <button class="go big" id="drawBtn">Shake the big sack</button>
+    <span class="err" id="drawErr" style="margin:0"></span>
+  </div>
+
+  <div id="codesWrap" class="hidden">
+    <h3>Secret codes — send each one privately</h3>
+    <p class="note">Copy each message and send it to that person only (WhatsApp, DM…). Codes are remembered on this computer only. Re-shaking makes brand-new codes and cancels the old ones.</p>
+    <div class="codes" id="codes"></div>
+    <h3>Put the sack online</h3>
+    <p class="note">Download the friends' page — it has the sealed draw inside and no organizer desk. Upload it as <b>index.html</b> to GitHub Pages (or any free static host) and send that link with the codes.</p>
+    <div class="draw"><button class="go" id="dlBtn">Download index.html</button><button class="add" id="cpBtn">Copy page code</button></div>
+  </div>
+</section>
+</div>
+
+<div id="confetti" class="snow" style="z-index:5"></div>
+
+<script>
+{
+const PRISTINE='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+// fonts load in the background so a slow or blocked font server never blanks the page
+try{const fl=document.createElement('link');fl.rel='stylesheet';fl.href='https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap';document.head.appendChild(fl)}catch(_){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STORE='secret-santa-v3';
+const enc=new TextEncoder(),dec=new TextDecoder();
+let SACK=/*SACK*/{"f64d393fbba2c1b1a66b604c880f8ee9":"tCDnZgsvKwbRYO1T7xHLg7wN3FFbyiTa3mrZWiViosXHE1JIBJhPhZFKge916FCuj0Am1tw=","66972374705592e0374303f618788965":"v3ohcnlLQWOtDQTEEShhyNQud2uK4ckcqrCxfxkWa7j612VAPPd5FJ9eMA3JqeoGllU=","ae13634cd700030930feca8314ce2982":"3r+7Ceh2aTRw6optWq4bspex32cx+/x5SVpCuhm9MDCudzC6Fs6q2FCWc6X+o1NF","6fc4812620a8f8cbf0c1e219b62316bb":"BSbwhbw0t4P1f6mZeeygM5svwGqG0v4pf0qTbwySVTGNF0Ij90vVnEHALPMzPWmncw==","1e310e23ee0561c1e1ee3cb72ee05bef":"+1HfZ86UZ/i1jESMuFGwgOuomnUnLYVv/7AGvQsCtMEA/6ZNao3wg4jOC+J7+Y6KxiFV","9fb6b5ebbb2f524552d1472deea09e0f":"pfjtfxTdzyDHOnYN1x/JqynLegR7973PDtVscQQ7WQkk13V0zUzL/g4nzgcUr1j5jNc=","a4a045b5ce189d4a1994316fc3cb8ba7":"qk1hjQ1xIDSe8rCl4PXdwIjX2ZM0m35saU4AF9soZX3Tbf8UJ+jxRAGfyz5LR+JZkym0Yg==","095deec244eccd43e4d33f38f4540e22":"19f0fAjudaMBa7q38Lj3DUXtse6WPFqQzcfYQmimf1PUrjLaQpfX/wPpFYj/M/+m6qd+"}/*END*/;
+const ORG=SACK===null;
+async function derive(code){
+  const k=await crypto.subtle.importKey('raw',enc.encode('santa|'+code),'PBKDF2',false,['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('secret-santa-sack-2026'),iterations:150000},k,512));
+}
+const hex=u=>[...u].map(v=>v.toString(16).padStart(2,'0')).join('');
+async function lock(code,obj){const d=await derive(code),k=d.slice(16);const x=enc.encode(JSON.stringify(obj)).map((v,i)=>v^k[i%48]^(i*13&255));let t='';x.forEach(v=>t+=String.fromCharCode(v));return [hex(d.slice(0,16)),btoa(t)]}
+async function unlock(code){const d=await derive(code),id=hex(d.slice(0,16)),b64=SACK&&SACK[id];if(!b64)return null;const k=d.slice(16),raw=atob(b64),b=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)b[i]=raw.charCodeAt(i)^k[i%48]^(i*13&255);return JSON.parse(dec.decode(b))}
+
+// snow
+$('snow').innerHTML=Array.from({length:40},()=>`<i style="left:${Math.random()*100}%;animation-duration:${6+Math.random()*8}s;animation-delay:-${Math.random()*14}s;transform:scale(${.4+Math.random()})"></i>`).join('');
+
+// ---------- friend side ----------
+let current=null;
+const DECOYS=['The Grinch','Rudolph','A suspicious elf','Frosty','Your landlord','A random pigeon','Santa himself','Mrs. Claus','Nobody (jk)','The cat'];
+const QUIPS=['Choose wisely. Socks are a cry for help.','The elf suggests: something they would never buy themselves.','Budget is a guideline. Joy is the law.','If you get them a mug, it had better be a legendary mug.','Remember: wrapping paper counts as 40% of the gift.','Rule of thumb: no gift cards unless they are disguised as a treasure hunt.'];
+
+$('codeForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const code=$('codeIn').value.replace(/\D/g,'');
+  const err=$('codeErr'),btn=e.target.querySelector('button');
+  if(code.length!==5){err.textContent='The elf needs exactly 5 digits.';return}
+  if(!SACK){err.textContent=ORG?'Shake the big sack below first, then test a code here.':'The sack is empty — ask your organizer.';return}
+  err.textContent='';btn.disabled=true;btn.textContent='Rummaging…';
+  try{current=await unlock(code)}catch(_){current=null}
+  btn.disabled=false;btn.textContent='Open sack';
+  if(!current){err.textContent="No such code in the sack. Double-check those 5 digits.";return}
+  $('hello').textContent=`Hi ${current.g}!`;
+  $('stepCode').classList.add('hidden');$('stepRoll').classList.remove('hidden');
+});
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+
+$('rollBtn').addEventListener('click',()=>{
+  $('rollBtn').disabled=true;$('rollBtn').textContent='Shaking…';
+  const pool=shuffle([...DECOYS,...(current.p||[]).filter(n=>n!==current.g&&n!==current.r)]);
+  const names=[];for(let i=0;i<34;i++)names.push(pool[i%pool.length]);
+  names.push(current.r);
+  const strip=$('strip');
+  strip.style.transition='none';strip.style.transform='translateY(0)';
+  strip.innerHTML=names.map((n,i)=>`<div class="${i===names.length-1?'win':''}">${esc(n)}</div>`).join('');
+  const h=strip.firstElementChild.offsetHeight;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    strip.style.transition='transform 4.2s cubic-bezier(.12,.8,.18,1)';
+    strip.style.transform=`translateY(-${(names.length-1)*h}px)`;
+  }));
+  setTimeout(reveal,4300);
+});
+
+function reveal(){
+  $('stepRoll').classList.add('hidden');$('stepDone').classList.remove('hidden');
+  $('winName').textContent=current.r+'!';
+  $('quip').textContent=QUIPS[Math.random()*QUIPS.length|0];
+  $('facts').innerHTML=[current.b&&'Budget: '+current.b,current.d&&'When: '+current.d].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('');
+  confetti();
+}
+$('hideBtn').addEventListener('click',()=>{
+  const hidden=$('winName').dataset.h==='1';
+  $('winName').textContent=hidden?current.r+'!':'••••••';
+  $('strip').style.visibility=hidden?'visible':'hidden';
+  $('winName').dataset.h=hidden?'0':'1';
+  $('hideBtn').textContent=hidden?"Hide it, someone's coming":'Coast is clear — show again';
+});
+
+function confetti(){
+  const cols=['#f5c542','#ffffff','#3fae7a','#ff5a73'];
+  $('confetti').innerHTML=Array.from({length:90},()=>`<i style="left:${Math.random()*100}%;width:${6+Math.random()*6}px;height:${10+Math.random()*8}px;border-radius:2px;background:${cols[Math.random()*4|0]};animation-duration:${2.5+Math.random()*2.5}s;animation-delay:${Math.random()*.8}s;animation-iteration-count:1;opacity:1"></i>`).join('');
+  setTimeout(()=>$('confetti').innerHTML='',6000);
+}
+
+// ---------- organizer side ----------
+let people=[{n:'Ahmed',p:'Mona'},{n:'Mona',p:'Ahmed'},{n:'Karim',p:''},{n:'Salma',p:''},{n:'Youssef',p:'Nour'},{n:'Nour',p:'Youssef'}];
+let sample=true;
+let lastCodes=null,lastSack=null;
+try{const s=JSON.parse(localStorage.getItem(STORE));if(s&&s.people){people=s.people;sample=false;$('budget').value=s.b||'';$('when').value=s.d||'';$('link').value=s.l||'';lastCodes=s.codes||null;lastSack=s.sack||null;if(lastSack)SACK=lastSack}}catch(_){}
+const save=()=>{try{localStorage.setItem(STORE,JSON.stringify({people,b:$('budget').value,d:$('when').value,l:$('link').value,codes:lastCodes,sack:lastSack}))}catch(_){}};
+
+function renderRows(){
+  const names=people.map(p=>p.n.trim()).filter(Boolean);
+  $('rows').innerHTML=people.map((p,i)=>`<div class="row">
+    <input data-i="${i}" class="nm" value="${esc(p.n)}" placeholder="Friend's name" aria-label="Name ${i+1}">
+    <select data-i="${i}" class="pt" aria-label="Partner of ${esc(p.n||'friend')}"><option value="">— single —</option>${names.filter(n=>n!==p.n.trim()).map(n=>`<option ${n===p.p?'selected':''}>${esc(n)}</option>`).join('')}</select>
+    <button class="x" data-i="${i}" aria-label="Remove">✕</button></div>`).join('');
+  $('sampleNote').classList.toggle('hidden',!sample);
+}
+function touched(){sample=false;save()}
+$('rows').addEventListener('change',e=>{
+  const i=+e.target.dataset.i;
+  if(e.target.classList.contains('nm')){
+    const old=people[i].n.trim(),nw=e.target.value.trim();
+    people.forEach(p=>{if(p.p===old)p.p=nw});people[i].n=nw;
+  }else if(e.target.classList.contains('pt')){
+    const me=people[i].n.trim(),np=e.target.value;
+    people.forEach(p=>{if(p.p===me||(np&&p.p===np))p.p=''});
+    people[i].p=np;
+    if(np){const o=people.find(p=>p.n.trim()===np);if(o)o.p=me}
+  }
+  touched();renderRows();
+});
+$('rows').addEventListener('click',e=>{
+  if(!e.target.classList.contains('x'))return;
+  const i=+e.target.dataset.i,me=people[i].n.trim();
+  people.forEach(p=>{if(p.p===me)p.p=''});people.splice(i,1);touched();renderRows();
+});
+$('addBtn').addEventListener('click',()=>{people.push({n:'',p:''});touched();renderRows();$('rows').lastElementChild.querySelector('input').focus()});
+['budget','when','link'].forEach(id=>$(id).addEventListener('input',save));
+
+function makeDraw(list){
+  const partner=Object.fromEntries(list.map(p=>[p.n,p.p]));
+  const givers=shuffle(list.map(p=>p.n));
+  for(let attempt=0;attempt<500;attempt++){
+    const used=new Set(),out={};
+    const ok=(function go(k){
+      if(k===givers.length)return true;
+      const g=givers[k];
+      for(const r of shuffle(givers.slice())){
+        if(r===g||r===partner[g]||used.has(r))continue;
+        used.add(r);out[g]=r;
+        if(go(k+1))return true;
+        used.delete(r);
+      }
+      return false;
+    })(0);
+    if(ok)return out;
+    if(attempt>2)break;
+  }
+  return null;
+}
+
+function showCodes(list){
+  const l=$('link').value.trim();
+  window.__msgs=list.map(c=>`Ho ho ho, ${c.g}! Your Secret Santa code is in.\n${l?`Open: ${l}\n`:''}Your 5-digit code: ${c.code}\n(Tell NO ONE what you get!)${c.b?`\nBudget: ${c.b}`:''}${c.d?`\nExchange: ${c.d}`:''}`);
+  $('codes').innerHTML=list.map((c,i)=>`<div class="ticket"><div><b>${esc(c.g)}</b><code style="font-size:22px;letter-spacing:.2em;color:var(--ink)">${esc(c.code)}</code></div><button class="go" data-m="${i}">Copy message</button></div>`).join('');
+  $('codesWrap').classList.remove('hidden');
+}
+$('drawBtn').addEventListener('click',async()=>{
+  const list=people.map(p=>({n:p.n.trim(),p:p.p})).filter(p=>p.n);
+  const err=$('drawErr');err.textContent='';
+  const names=list.map(p=>p.n);
+  if(names.length<3){err.textContent='Need at least 3 people. Two is a date, not a Secret Santa.';return}
+  if(new Set(names.map(n=>n.toLowerCase())).size!==names.length){err.textContent='Two people share a name. Add an initial so the elf can tell them apart.';return}
+  const d=makeDraw(list);
+  if(!d){err.textContent="Impossible draw — too many couples for this group. Invite a single friend!";return}
+  const b=$('budget').value.trim(),w=$('when').value.trim();
+  const used=new Set(),out=[];
+  for(const g of names){let c;do{c=String(10000+(crypto.getRandomValues(new Uint32Array(1))[0]%90000))}while(used.has(c));used.add(c);out.push({g,code:c,b,d:w})}
+  const btn=$('drawBtn');btn.disabled=true;btn.textContent='Filling the sack…';
+  try{
+    const sack={};
+    for(const c of out){const [id,x]=await lock(c.code,{g:c.g,r:d[c.g],b,d:w});sack[id]=x}
+    SACK=sack;lastCodes=out;lastSack=sack;save();showCodes(out);
+    $('codesWrap').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(_){err.textContent='The sack ripped — could not save the draw. Try again.'}
+  finally{btn.disabled=false;btn.textContent='Shake the big sack'}
+});
+$('codes').addEventListener('click',async e=>{
+  const btn=e.target.closest('button[data-m]');if(!btn)return;
+  try{await navigator.clipboard.writeText(window.__msgs[+btn.dataset.m]);btn.textContent='Copied!'}
+  catch(_){btn.textContent='Copy blocked — select the code';}
+  setTimeout(()=>btn.textContent='Copy message',1800);
+});
+
+function friendPage(){
+  return PRISTINE.replace('/*SACK*/null/*END*/','/*SACK*/'+JSON.stringify(SACK).replace(/</g,'\\u003c')+'/*END*/');
+}
+$('dlBtn').addEventListener('click',()=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([friendPage()],{type:'text/html'}));a.download='index.html';document.body.appendChild(a);a.click();a.remove();
+});
+$('cpBtn').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(friendPage());$('cpBtn').textContent='Copied!'}catch(_){$('cpBtn').textContent='Copy blocked'}
+  setTimeout(()=>$('cpBtn').textContent='Copy page code',1800);
+});
+if(ORG){$('org').classList.remove('hidden');renderRows();if(lastCodes)showCodes(lastCodes);$('testHint').classList.remove('hidden')}
+}
+</script></body></html>
