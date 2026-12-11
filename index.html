@@ -172,7 +172,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STORE='secret-santa-v3';
 const enc=new TextEncoder(),dec=new TextDecoder();
-let SACK=/*SACK*/{"f64d393fbba2c1b1a66b604c880f8ee9":"tCDnZgsvKwbRYO1T7xHLg7wN3FFbyiTa3mrZWiViosXHE1JIBJhPhZFKge916FCuj0Am1tw=","66972374705592e0374303f618788965":"v3ohcnlLQWOtDQTEEShhyNQud2uK4ckcqrCxfxkWa7j612VAPPd5FJ9eMA3JqeoGllU=","ae13634cd700030930feca8314ce2982":"3r+7Ceh2aTRw6optWq4bspex32cx+/x5SVpCuhm9MDCudzC6Fs6q2FCWc6X+o1NF","6fc4812620a8f8cbf0c1e219b62316bb":"BSbwhbw0t4P1f6mZeeygM5svwGqG0v4pf0qTbwySVTGNF0Ij90vVnEHALPMzPWmncw==","1e310e23ee0561c1e1ee3cb72ee05bef":"+1HfZ86UZ/i1jESMuFGwgOuomnUnLYVv/7AGvQsCtMEA/6ZNao3wg4jOC+J7+Y6KxiFV","9fb6b5ebbb2f524552d1472deea09e0f":"pfjtfxTdzyDHOnYN1x/JqynLegR7973PDtVscQQ7WQkk13V0zUzL/g4nzgcUr1j5jNc=","a4a045b5ce189d4a1994316fc3cb8ba7":"qk1hjQ1xIDSe8rCl4PXdwIjX2ZM0m35saU4AF9soZX3Tbf8UJ+jxRAGfyz5LR+JZkym0Yg==","095deec244eccd43e4d33f38f4540e22":"19f0fAjudaMBa7q38Lj3DUXtse6WPFqQzcfYQmimf1PUrjLaQpfX/wPpFYj/M/+m6qd+"}/*END*/;
+let SACK=/*SACK*/{"90941c4dfdc0cbac23173214f66e4930":"IURhbDPX704ZZdSciyN1NWxDOK0GDGfH2/FdcY8Di1sTdWs7FZRgPcSb1DEk3AlaVw==","a1f4d4cef91911ba97dafed2e6ee7906":"4cFn5kHxxxTn1lK+wllhpIabCLw7gKRplGMSuMa5XE6kEktnMp04vzpNFQ3Wk5sB2KWyCQ==","8d069d1f491e966fb61681e89c28638b":"1pqcyrUSi/rlXzWwgSMVOwsntH7yBr/O7SnYaeRQLSNlnlwlRc8Hm2ZoAgVAwXjE6+oW","4c216a0ad477a98d1495936465b838a5":"XI0HgYf5bKE6b/YBL3+RgXSfPT5G85EILLT+te+tL8q9RGvePMwStIjooMx/+SGp","5f5d0e5c484d2faf68f480302f55c6fc":"4yocOMD4MHKblnUn8Nn7WLHeE47DdzMM97+64T1Ocpus7/QZ3C3jJ/nHuTEWvNZa2ErdiBc=","1e8caebc1e6bed06b9e76ecbda7d98b4":"t4uePfblbSo7HAYmnNhRe3zrqRVjQnfJhO29IincG1CM3qGvjB2zpSjUKeKtW+DF","a3529cca9d12c34325f70600b3e15d0b":"+FR3lfN6rqlWbiSmdzeI5hfblFkjb7OaFqNsTDBd4Tamxh2mUdUoet2sN4Irp7JGwTCieg==","55b393306c8e928df2593c5ea9b2b164":"UtG95war/fUgora4vkUNRNd/1Evku+2Ezwr/GSexIr3Tp+XLueHa54NdXQPc/gZcb6E3"}/*END*/;
 const ORG=SACK===null;
 async function derive(code){
   const k=await crypto.subtle.importKey('raw',enc.encode('santa|'+code),'PBKDF2',false,['deriveBits']);
@@ -278,7 +278,7 @@ $('rows').addEventListener('click',e=>{
   people.forEach(p=>{if(p.p===me)p.p=''});people.splice(i,1);touched();renderRows();
 });
 $('addBtn').addEventListener('click',()=>{people.push({n:'',p:''});touched();renderRows();$('rows').lastElementChild.querySelector('input').focus()});
-['budget','when','link'].forEach(id=>$(id).addEventListener('input',save));
+['budget','when','link'].forEach(id=>$(id).addEventListener('input',()=>{save();if(lastCodes&&id==='link')showCodes(lastCodes)}));
 
 function makeDraw(list){
   const partner=Object.fromEntries(list.map(p=>[p.n,p.p]));
@@ -345,6 +345,7 @@ $('cpBtn').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(friendPage());$('cpBtn').textContent='Copied!'}catch(_){$('cpBtn').textContent='Copy blocked'}
   setTimeout(()=>$('cpBtn').textContent='Copy page code',1800);
 });
-if(ORG){$('org').classList.remove('hidden');renderRows();if(lastCodes)showCodes(lastCodes);$('testHint').classList.remove('hidden')}
+if(ORG){if(!$('link').value||/netlify\.app/.test($('link').value)){$('link').value='https://nardeen-karam.github.io/ho-ho-who/';save()}
+$('org').classList.remove('hidden');renderRows();if(lastCodes)showCodes(lastCodes);$('testHint').classList.remove('hidden')}
 }
 </script></body></html>
